@@ -6,6 +6,9 @@ const list = (item) => z.array(item).default([]);
 
 export const linkSchema = z.object({ label: text, url: text });
 
+/** One line of a list, with the links that stood on it. */
+const itemSchema = z.object({ text, links: list(linkSchema) });
+
 export const profileSchema = z.object({
   name: text,
   headline: text,
@@ -29,8 +32,9 @@ export const profileSchema = z.object({
   skills: list(z.object({ group: text, items: list(text) })),
   education: list(z.object({ institution: text, degree: text, dates: text, score: text })),
   certifications: list(z.object({ name: text, issuer: text, date: text })),
-  achievements: list(text),
-  activities: list(text),
+  achievements: list(itemSchema),
+  activities: list(itemSchema),
+  other: list(z.object({ title: text, items: list(itemSchema) })),
 });
 
 /** The same schema in the form the LLM needs. */

@@ -45,8 +45,9 @@ export function parseWithRules(pdf) {
     skills: [...readSkills(sections.skills), ...readLanguages(sections.languages)],
     education: readEducation(sections.education),
     certifications: listItems(sections.certifications).map(readCertification),
-    achievements: listItems(sections.achievements),
-    activities: listItems(sections.activities),
+    achievements: linkedItems(sections.achievements),
+    activities: linkedItems(sections.activities),
+    other: sections.other.map(({ title, lines }) => ({ title, items: linkedItems(lines) })),
   });
 }
 
@@ -281,7 +282,7 @@ function readProjects(lines) {
     // Every project is one bullet: "Chat App: real-time messaging".
     return bulletGroups(lines).map(({ text, links }) => {
       const [name, description] = splitName(text);
-      return { name, bullets: description ? [description] : [], links: projectLinks(links) };
+      return { name, bullets: description ? [description] : [], links: toLinks(links) };
     });
   }
   return toEntries(lines, { oneTitlePerEntry: true }).map(readProject);
@@ -306,7 +307,7 @@ function readProject(entry) {
     } else if (isColumn && !taglines[0] && text.length <= 80) taglines[0] = text;
     else bullets.push(text);
   }
-  return { name, tagline: taglines[0] ?? '', dates, bullets, technologies, links: projectLinks(entry.links) };
+  return { name, tagline: taglines[0] ?? '', dates, bullets, technologies, links: toLinks(entry.links) };
 }
 
 /** Split "Name – description" or "Name: description". */
@@ -315,7 +316,7 @@ function splitName(text) {
   return match ? [match[1].trim(), match[2].trim()] : [text.replace(/:$/, ''), ''];
 }
 
-const projectLinks = (links) => uniqueUrls(links).map((url) => ({ label: labelFor(url), url }));
+const toLinks = (links) => uniqueUrls(links).map((url) => ({ label: labelFor(url), url }));
 
 const isUrl = (text) => /^\S+$/.test(text) && findUrls(text).length > 0;
 const isShort = (text) => text.split(/\s+/).length <= 2;
@@ -424,6 +425,10 @@ function bulletGroups(lines) {
 }
 
 const listItems = (lines) => bulletGroups(lines).map(({ text }) => text);
+const linkedItems = (lines) =>
+  bulletGroups(lines)
+    .filter(({ text }) => text)
+    .map(({ text, links }) => ({ text, links: toLinks(links) }));
 
 function readCertification(text) {
   const date = text.match(DATES)?.[0] ?? '';

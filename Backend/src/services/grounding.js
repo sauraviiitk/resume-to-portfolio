@@ -41,6 +41,10 @@ export function groundProfile(profile, pdf) {
       .map((link) => keepUrl(link.url))
       .filter(Boolean)
       .map((url) => ({ label: labelFor(url), url }));
+  const keepItems = (items) =>
+    items
+      .map((item) => ({ text: keep(item.text), links: keepLinks(item.links) }))
+      .filter((item) => item.text);
   const keepFields = (item, fields) =>
     Object.fromEntries(fields.map((field) => [field, keep(item[field])]));
 
@@ -75,8 +79,11 @@ export function groundProfile(profile, pdf) {
     certifications: profile.certifications
       .map((item) => keepFields(item, ['name', 'issuer', 'date']))
       .filter((item) => item.name),
-    achievements: keepAll(profile.achievements),
-    activities: keepAll(profile.activities),
+    achievements: keepItems(profile.achievements),
+    activities: keepItems(profile.activities),
+    other: profile.other
+      .map((section) => ({ title: keep(section.title), items: keepItems(section.items) }))
+      .filter((section) => section.title && section.items.length),
   };
 
   return { profile: result, ...stats };

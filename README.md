@@ -68,6 +68,8 @@ docker compose up --build --scale backend=3
 
 **Is it a resume?** Section names alone prove little, because job adverts and assignments use them too. [resumeCheck.js](Backend/src/services/resumeCheck.js) scores contact details, schooling, dated work, projects and skills, and subtracts points for wording such as "you will" or "how to apply". Other documents get a clear error instead of a portfolio.
 
+**Sections.** Open source work, publications and coding profiles appear under Achievements with their links, so a pull request shows as "PR #5081". A heading the parser does not know is recognised by its style and keeps its own title, so its text cannot end up inside the last project. [sections.test.js](Backend/test/sections.test.js) covers this.
+
 ### Known limits
 
 - A resume with only a name, contact details and a list of skills is refused as too thin.

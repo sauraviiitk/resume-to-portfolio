@@ -37,7 +37,13 @@ export function findUrls(text) {
 }
 
 export function labelFor(url) {
-  const host = new URL(url).hostname.replace(/^www\./, '');
+  const { hostname, pathname } = new URL(url);
+  const host = hostname.replace(/^www\./, '');
+  // Several links to pull requests side by side need different names.
+  const [, kind, number] = pathname.match(/\/(pull|merge_requests|issues)\/(\d+)/) ?? [];
+  if (number && /^git(hub|lab)\./.test(host)) {
+    return `${{ pull: 'PR', merge_requests: 'MR', issues: 'Issue' }[kind]} #${number}`;
+  }
   return LABELS[host] ?? host;
 }
 

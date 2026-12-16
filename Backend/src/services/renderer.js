@@ -25,13 +25,24 @@ export function renderPortfolio(profile) {
     ['contact', 'Contact', profile.contact.email || profile.contact.phone || profile.contact.links.length],
   ]
     .filter(([, , hasContent]) => hasContent)
-    .map(([id, title]) => ({ id, title }));
+    .map(([id, title]) => ({ id, title, items: profile[id] }));
+
+  // Sections under the resume's own titles go just before the contact details.
+  const other = profile.other.map(({ title, items }, index) => ({
+    id: `other-${index + 1}`,
+    title,
+    items,
+    isOther: true, // Left out of the menu, which has no room for unknown titles.
+  }));
+  const end = sections.at(-1)?.id === 'contact' ? sections.length - 1 : sections.length;
+  sections.splice(end, 0, ...other);
 
   // Short lists sit side by side. One without a partner takes the full width.
-  const small = sections.filter(({ id }) => SMALL_SECTIONS.includes(id));
+  const small = sections.filter(({ id, isOther }) => SMALL_SECTIONS.includes(id) || isOther);
   small.slice(0, small.length - (small.length % 2)).forEach((section) => {
     section.half = true;
   });
 
-  return env.render('portfolio.njk', { profile, sections });
+  const menu = sections.filter(({ isOther }) => !isOther);
+  return env.render('portfolio.njk', { profile, sections, menu });
 }

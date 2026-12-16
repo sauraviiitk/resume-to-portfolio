@@ -192,7 +192,7 @@ section.half { grid-column: auto; }
 
 <nav aria-label="Sections">
 <ul>
-{% for section in sections %}
+{% for section in menu %}
 <li><a href="#{{ section.id }}">{{ section.title }}</a></li>
 {% endfor %}
 </ul>
@@ -320,15 +320,6 @@ section.half { grid-column: auto; }
 {% endfor %}
 </ul>
 </section>
-{% elif section.id == "achievements" or section.id == "activities" %}
-<section id="{{ section.id }}" class="card{% if section.half %} half{% endif %}">
-<h2>{{ section.title }}</h2>
-<ul class="list">
-{% for item in profile[section.id] %}
-<li>{{ item }}</li>
-{% endfor %}
-</ul>
-</section>
 {% elif section.id == "contact" %}
 <section id="contact" class="panel contact">
 <h2>Contact</h2>
@@ -345,6 +336,24 @@ section.half { grid-column: auto; }
 {% endfor %}
 </div>
 {% endif %}
+</section>
+{% else %}
+<section id="{{ section.id }}" class="card{% if section.half %} half{% endif %}">
+<h2>{{ section.title }}</h2>
+<ul class="list">
+{% for item in section["items"] %}
+<li>
+{{ item.text }}
+{% if item.links.length %}
+<div class="more-links">
+{% for link in item.links %}
+{{ external(link.url, link.label, "more") }}
+{% endfor %}
+</div>
+{% endif %}
+</li>
+{% endfor %}
+</ul>
 </section>
 {% endif %}
 {% endfor %}

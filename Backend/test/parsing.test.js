@@ -117,7 +117,7 @@ describe('rule-based parser', () => {
         pdfOf('Asha Rao', 'Skills', 'Languages: Go, Rust', heading, '• Won a chess prize'),
       );
       assert.deepEqual(result.skills, [{ group: 'Languages', items: ['Go', 'Rust'] }]);
-      assert.deepEqual(result[section], ['Won a chess prize']);
+      assert.deepEqual(result[section], [{ text: 'Won a chess prize', links: [] }]);
     });
   }
 
@@ -126,7 +126,7 @@ describe('rule-based parser', () => {
       pdfOf('Asha Rao', 'Skills', 'Languages: Go', 'Achievements: Chess champion', 'Tools: Git'),
     );
     assert.deepEqual(result.skills.map((group) => group.group), ['Languages', 'Tools']);
-    assert.deepEqual(result.achievements, ['Chess champion']);
+    assert.deepEqual(result.achievements.map((item) => item.text), ['Chess champion']);
   });
 
   it('keeps leadership as a skill when it is not a heading', () => {
@@ -135,7 +135,7 @@ describe('rule-based parser', () => {
   });
 
   it('ends a list at a heading it does not know', () => {
-    const pdf = pdfOf('Asha Rao', 'Skills', 'Go, Rust', 'Patents', 'A clever hinge', 'More text here');
+    const pdf = pdfOf('Asha Rao', 'Skills', 'Go, Rust', 'Inventions', 'A clever hinge', 'More text here');
     pdf.lines[1].size = 14;
     pdf.lines[3].size = 14;
     assert.deepEqual(parseWithRules(pdf).skills, [{ group: '', items: ['Go', 'Rust'] }]);
