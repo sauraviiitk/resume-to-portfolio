@@ -2,6 +2,8 @@
 
 Upload a PDF resume and get a finished, responsive portfolio website. There is nothing to type.
 
+**Live demo: https://foliate-portfolio.onrender.com** (after a quiet period, the first visit takes about a minute to load)
+
 ![The result screen, with the generated portfolio](docs/screenshots/result-desktop.png)
 
 - **Works without an API key.** Google Gemini organises the resume if you add a key. Without one, a built-in parser does it.

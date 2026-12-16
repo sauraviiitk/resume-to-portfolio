@@ -50,7 +50,7 @@ The brief says "keep it simple" and lists features that are not required (auth, 
 ### Our additions
 - [x] X1 Docker and Docker Compose
 - [ ] X2 GitHub Actions CI
-- [ ] X3 Live deployment, only if everything above is finished (the brief says it is optional)
+- [x] X3 Live deployment: https://foliate-portfolio.onrender.com (the brief says it is optional)
 
 ## 3. Architecture
 
