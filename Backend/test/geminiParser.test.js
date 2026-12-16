@@ -10,6 +10,25 @@ const parser = (timeout = 5000) =>
 describe('Gemini parser', () => {
   afterEach(() => mock.restoreAll());
 
+  it('removes facts that the model placed twice', async () => {
+    const technologies = ['React', 'Node.js'];
+    const projects = ['React, Node.js', 'Tech Stack: React, Node.js', 'Maps in React'].map((tagline) => ({
+      name: 'A',
+      tagline,
+      technologies,
+    }));
+    const camp = { text: 'Ran a camp', links: [] };
+    const talk = { text: 'Gave a talk', links: [] };
+    const answer = { projects, activities: [camp], other: [{ title: 'COMMUNITY IMPACT', items: [camp, talk] }] };
+    const output = [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify(answer) }] }];
+    mock.method(globalThis, 'fetch', async () =>
+      Response.json({ id: '1', status: 'completed', steps: output, outputs: output[0].content }),
+    );
+    const result = await parser()(pdf);
+    assert.deepEqual(result.projects.map((project) => project.tagline), ['', '', 'Maps in React']);
+    assert.deepEqual(result.other, [{ title: 'Community Impact', items: [talk] }]);
+  });
+
   for (const status of [404, 429, 503]) {
     it(`asks the next model after a ${status}`, async () => {
       const models = [];

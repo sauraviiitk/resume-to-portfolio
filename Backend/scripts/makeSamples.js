@@ -131,7 +131,45 @@ await save('two-column', (doc) => {
   ]);
 });
 
-// 4 to 6. Files that must produce a clear error.
+// 4. Long project titles, pull requests with links, and a heading nobody expects.
+await save('open-source', (doc) => {
+  const github = 'https://github.com/example-ravi';
+  const contribution = (text, link) => {
+    bullet(doc, text);
+    const y = doc.y - 12;
+    doc.link(50, y, doc.widthOfString(`•  ${text}`), 12, link);
+  };
+  doc.font('Helvetica-Bold').fontSize(24).text('Ravi Nair');
+  line(doc, 'Backend Developer');
+  line(doc, 'Kochi, India  |  ravi.nair@example.com  |  +91 22222 22222');
+
+  heading(doc, 'Education');
+  titleRow(doc, 'Example University', '2023 – 2027');
+  line(doc, 'B.Tech, Computer Science  |  CGPA: 8.4/10');
+
+  heading(doc, 'Projects');
+  for (const [name, stack, text] of [
+    ['ParkEasy – Smart Parking Finder', 'React.js, Node.js, Redis', 'Shows free spaces for 40 sample car parks on a live map.'],
+    ['Pantry+ – Recipe Planner', 'React Native, Expo', 'Plans a week of meals from the food already at home.'],
+    ['Tidewatch – Harbour Alerts', 'Python, Flask, PostgreSQL', 'Sends an alert before a high tide at 12 harbours.'],
+  ]) {
+    doc.font('Helvetica-Bold').fontSize(10.5).text(`${name} | ${stack}`);
+    bullet(doc, text);
+    doc.moveDown(0.4);
+  }
+
+  heading(doc, 'Open Source Contributions');
+  contribution('Contoso CLI (PR #1204, merged): moved the build to TypeScript.', `${github}/contoso-cli/pull/1204`);
+  contribution('Fabrikam Charts (PR #87): added 18 unit tests.', `${github}/fabrikam-charts/pull/87`);
+
+  heading(doc, 'Community Impact');
+  bullet(doc, 'Taught 40 school students to write their first program');
+
+  heading(doc, 'Skills');
+  line(doc, 'Languages: Go, JavaScript, Python');
+});
+
+// 5 to 7. Files that must produce a clear error.
 await save('invalid-scanned', (doc) => doc.rect(50, 50, 495, 700).fill('#dddddd'));
 await save('invalid-encrypted', (doc) => line(doc, 'Locked resume'), { userPassword: 'secret' });
 await save('invalid-not-a-resume', (doc) => {

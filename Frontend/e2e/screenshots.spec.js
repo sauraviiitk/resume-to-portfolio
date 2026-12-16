@@ -39,8 +39,24 @@ test('README images @screenshots', async ({ page, context }) => {
   await page.waitForTimeout(400);
   await save(page, 'error');
 
+  await page.getByLabel('Resume PDF').setInputFiles('../samples/invalid-not-a-resume.pdf');
+  await page.getByRole('alert').filter({ hasText: 'does not look like a resume' }).waitFor();
+  await page.waitForTimeout(400);
+  await save(page, 'not-a-resume');
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Back' }).click();
   await page.waitForTimeout(400);
   await save(page, 'upload-mobile', { fullPage: true });
+
+  // The sections that used to be mixed into the last project.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByLabel('Resume PDF').setInputFiles('../samples/open-source.pdf');
+  const portfolio = page.frameLocator('iframe');
+  await portfolio.locator('#achievements').waitFor();
+  const html = await page.locator('iframe').getAttribute('src');
+  await tab.setViewportSize({ width: 1280, height: 900 });
+  await tab.goto(html);
+  await tab.waitForTimeout(1000);
+  await save(tab, 'open-source', { fullPage: true });
 });

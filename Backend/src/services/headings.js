@@ -229,7 +229,7 @@ function learnHeadingStyle(lines, nameLine, isLarge) {
 }
 
 /** "COMMUNITY IMPACT" -> "Community Impact". Short words may be initials, so they stay. */
-function toTitleCase(text) {
+export function toTitleCase(text) {
   if (text !== text.toUpperCase()) return text;
   return text
     .replace(/\p{L}{4,}/gu, (word) => word[0] + word.slice(1).toLowerCase())

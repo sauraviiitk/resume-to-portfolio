@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import nunjucks from 'nunjucks';
 
@@ -8,6 +9,16 @@ const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(templates), {
   trimBlocks: true,
   lstripBlocks: true,
 });
+
+// The font is part of the page, so a portfolio needs no network and never waits for one.
+const font = readFileSync(
+  fileURLToPath(
+    import.meta.resolve(
+      '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2',
+    ),
+  ),
+  'base64',
+);
 
 const SMALL_SECTIONS = ['certifications', 'achievements', 'activities'];
 
@@ -44,5 +55,5 @@ export function renderPortfolio(profile) {
   });
 
   const menu = sections.filter(({ isOther }) => !isOther);
-  return env.render('portfolio.njk', { profile, sections, menu });
+  return env.render('portfolio.njk', { profile, sections, menu, font });
 }

@@ -59,6 +59,12 @@ describe('rendered portfolio', () => {
     assert.doesNotMatch(html, /class="headline"|class="place"|class="actions"|undefined|null/);
   });
 
+  it('loads nothing from other sites', () => {
+    const html = renderPortfolio(profile({ name: 'Asha Rao' }));
+    assert.match(html, /url\(data:font\/woff2;base64,\w{100}/);
+    assert.doesNotMatch(html, /https?:/);
+  });
+
   it('escapes HTML from the resume', () => {
     const html = renderPortfolio(
       profile({
@@ -74,10 +80,21 @@ describe('pipeline', () => {
   const run = (name, llmParser) => buildPortfolio(sample(name), { config, llmParser, logger: quiet });
 
   it('keeps everything the rule-based parser finds', async () => {
-    for (const name of ['full', 'sparse', 'two-column']) {
+    for (const name of ['full', 'sparse', 'two-column', 'open-source']) {
       const { meta } = await run(name);
       assert.deepEqual(meta, { parser: 'rules', dropped: 0 }, name);
     }
+  });
+
+  it('keeps open source work and unknown sections out of the projects', async () => {
+    const { profile: result } = await run('open-source');
+    assert.deepEqual(result.projects.map((item) => [item.name, item.bullets.length]), [
+      ['ParkEasy', 1],
+      ['Pantry+', 1],
+      ['Tidewatch', 1],
+    ]);
+    assert.deepEqual(result.achievements.map((item) => item.links[0].label), ['PR #1204', 'PR #87']);
+    assert.equal(result.other[0].title, 'Community Impact');
   });
 
   it('uses the LLM answer when it matches the PDF', async () => {
