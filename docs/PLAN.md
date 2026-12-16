@@ -76,7 +76,7 @@ Preview in a sandboxed iframe / open in new tab / download
 | Frontend | React, Vite, Tailwind | Stitch exports Tailwind-style HTML, so it converts cleanly |
 | Backend | Node.js, Express, Zod | One Zod schema produces the LLM's JSON schema and validates its answer |
 | PDF | pdfjs-dist | Mozilla's PDF engine; gives text positions and link targets |
-| LLM | Gemini, default `gemini-4-hydrogen`, set by `GEMINI_MODEL` | Has a free tier and supports schema-constrained JSON |
+| LLM | Gemini, default `gemini-3.1-flash-lite,gemini-3.5-flash-lite`, set by `GEMINI_MODEL` | Has a free tier and supports schema-constrained JSON |
 | Portfolio | Nunjucks template with inline CSS | Auto-escapes resume text; output needs no JavaScript framework |
 | Tests | Node's built-in test runner, Vitest, Playwright | Unit tests for logic, one browser test for the full flow |
 

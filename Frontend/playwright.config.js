@@ -5,6 +5,9 @@ const deployed = process.env.E2E_URL;
 
 export default defineConfig({
   testDir: 'e2e',
+  // With a Gemini key, one upload may take up to 30 seconds.
+  timeout: 90_000,
+  expect: { timeout: 35_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: deployed ?? 'http://localhost:5173',

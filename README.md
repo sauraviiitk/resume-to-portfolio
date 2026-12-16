@@ -86,7 +86,7 @@ docker compose up --build --scale backend=3
 | Variable | Default | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | empty | Turns on the Gemini parser |
-| `GEMINI_MODEL` | `gemini-4-hydrogen` | Model to use |
+| `GEMINI_MODEL` | `gemini-3.1-flash-lite,gemini-3.5-flash-lite` | Models to try, in order. The next one is used when a model is busy or out of quota |
 | `WEB_PORT` | `8080` | Port for the website (Docker only) |
 
 With a key set, resume text is sent to Google under [its terms](https://ai.google.dev/gemini-api/terms). Without one, resumes stay on your machine. `.env` is ignored by git.

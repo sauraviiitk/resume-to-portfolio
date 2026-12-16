@@ -14,6 +14,7 @@ const HINTS = {
   403: 'this API key has no access to Gemini, check its project and billing in Google AI Studio (403)',
   404: 'GEMINI_MODEL does not exist (404)',
   429: 'the Gemini quota is used up (429)',
+  503: 'Gemini is overloaded (503)',
 };
 
 /** PDF bytes in, finished portfolio out. `llmParser` is optional. */
