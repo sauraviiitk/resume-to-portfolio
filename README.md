@@ -8,7 +8,7 @@ Upload a PDF resume and get a finished, responsive portfolio website. There is n
 - **Invents nothing.** Every extracted fact is checked against the PDF, and dropped if it is not there.
 - **Gives you a real website.** The result is one HTML file to preview, open or download. It works offline.
 
-**Contents:** [Run it](#run-it) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Edge cases](#edge-cases) · [Problems found and fixed](#problems-found-and-fixed) · [Design](#design) · [Use Gemini](#use-gemini-optional) · [Technology](#technology) · [Development](#development) · [API](#api) · [Known limits](#known-limits)
+**Contents:** [Run it](#run-it) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Edge cases](#edge-cases) · [Problems found and fixed](#problems-found-and-fixed) · [Design](#design) · [Use Gemini](#use-gemini-optional) · [Technology](#technology) · [CI pipeline](#ci-pipeline) · [Development](#development) · [API](#api) · [Known limits](#known-limits)
 
 ## Run it
 
@@ -166,6 +166,28 @@ With a key set, the resume's text is sent to Google under [its terms](https://ai
 
 There is no database, because nothing needs to be stored.
 
+## CI pipeline
+
+GitHub Actions runs [ci.yml](.github/workflows/ci.yml) on every push to `main` and on every pull request.
+
+```mermaid
+flowchart LR
+    P[Push or pull request] --> B[Backend]
+    P --> F[Frontend]
+    P --> S[Secret scan]
+    B --> E[Browser tests on<br/>the Docker containers]
+    F --> E
+```
+
+| Job | What it checks |
+|---|---|
+| **Backend** | ESLint, 172 tests with a coverage report, and known security problems in the packages |
+| **Frontend** | ESLint, 8 tests and the production build |
+| **Secret scan** | Gitleaks searches the full git history for API keys and passwords |
+| **Browser tests** | Builds the containers with Docker Compose, then uploads real PDFs in a browser with 6 Playwright tests |
+
+The browser tests start only if the backend and frontend jobs pass. They run without a Gemini key, which proves that the app works without one.
+
 ## Development
 
 You need Node.js 22.13 or newer.
@@ -183,8 +205,6 @@ cd Frontend && npm install && npm run dev    # http://localhost:5173, in a secon
 | `npx playwright install chromium` | Frontend | Needed once before the browser tests |
 | `npm run e2e` | Frontend | Browser tests (set `E2E_URL=http://localhost:8080` to test Docker) |
 | `npm run screenshots` | Frontend | Recreate the app screenshots in this README |
-
-There are 172 backend tests, 8 frontend tests and 6 browser tests. [CI](.github/workflows/ci.yml) runs them all, scans the git history for secrets, and runs the browser tests against the real containers.
 
 ```
 Backend/
