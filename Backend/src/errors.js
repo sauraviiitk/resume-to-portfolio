@@ -11,7 +11,7 @@ const ERRORS = {
   TOO_MANY_PAGES: [422, 'This PDF has more than 10 pages. Upload a shorter resume.'],
   NOT_A_RESUME: [
     422,
-    'We could not find resume sections such as education, experience or skills in this PDF.',
+    'This PDF does not look like a resume. Upload one with your name, contact details and sections such as education, experience or skills.',
   ],
   INTERNAL_ERROR: [500, 'Something went wrong on our side. Please try again.'],
 };

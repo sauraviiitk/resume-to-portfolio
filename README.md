@@ -66,8 +66,11 @@ docker compose up --build --scale backend=3
 
 **Layouts.** Resumes mark project and job titles in many ways, so the rule-based parser adds up several clues (font, position, dates, columns, links, the next line). [layouts.test.js](Backend/test/layouts.test.js) draws the same three projects in 72 layouts and expects the same result from each.
 
+**Is it a resume?** Section names alone prove little, because job adverts and assignments use them too. [resumeCheck.js](Backend/src/services/resumeCheck.js) scores contact details, schooling, dated work, projects and skills, and subtracts points for wording such as "you will" or "how to apply". Other documents get a clear error instead of a portfolio.
+
 ### Known limits
 
+- A resume with only a name, contact details and a list of skills is refused as too thin.
 - Scanned resumes are rejected, because there is no text recognition (OCR).
 - The rule-based parser recognises English section headings. Unusual layouts work better with a Gemini key.
 - The portfolio loads its font from Google Fonts and falls back to a system font offline.
@@ -130,7 +133,7 @@ Errors look like `{ "error": { "code": "PDF_ENCRYPTED", "message": "..." } }`. A
 
 ```
 Backend/
-  src/services/     pdfReader, geminiParser, ruleParser, headings, grounding, renderer, pipeline
+  src/services/     pdfReader, geminiParser, ruleParser, headings, resumeCheck, grounding, renderer, pipeline
   src/templates/    the portfolio page
   scripts/          creates the sample resumes
   test/

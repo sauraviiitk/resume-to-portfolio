@@ -76,6 +76,20 @@ describe('App', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('stops waiting when the server never answers', async () => {
+    const timer = new AbortController();
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timer.signal);
+    fetch.mockImplementation(
+      (url, { signal }) =>
+        new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+    );
+    upload(pdf());
+    await screen.findByText('Building your portfolio');
+    timer.abort();
+    await screen.findByText(/taking too long/);
+    vi.restoreAllMocks();
+  });
+
   it('cancels an upload', async () => {
     fetch.mockReturnValue(new Promise(() => {}));
     upload(pdf());

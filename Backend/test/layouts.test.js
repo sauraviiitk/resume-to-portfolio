@@ -44,6 +44,7 @@ function drawResume({ boldTitles, bulletOffset, linkGap, fullStops, bullet }) {
   const left = 50;
 
   doc.font('Helvetica-Bold').fontSize(20).text('Ravi Nair', left, 40);
+  doc.font('Helvetica').fontSize(10).text('ravi@example.com', left);
   doc.font('Helvetica-Bold').fontSize(12).text('PROJECTS', left);
   for (const project of PROJECTS) {
     const title = project.tagline ? `${project.name} – ${project.tagline}` : project.name;

@@ -1,6 +1,7 @@
 import { profileSchema } from '../schema.js';
 import { sectionFor, splitSections } from './headings.js';
 import { findUrls, labelFor, uniqueUrls } from './links.js';
+import { DEGREE, SCHOOL } from './patterns.js';
 
 // ---------- Patterns ----------
 
@@ -19,10 +20,6 @@ const PHONE = /(?:\+\d{1,3}[\s-]?)?(?:\(\d{2,5}\)[\s-]?)?\d[\d\s-]{6,13}\d/;
 const LOCATION = /^\p{Lu}[\p{L} .'-]+,\s*\p{Lu}[\p{L} .'-]+$/u;
 const ROLE =
   /\b(intern|internship|trainee|engineer|developer|programmer|designer|analyst|scientist|manager|lead|head|architect|consultant|administrator|researcher|assistant|associate|executive|officer|coordinator|member|volunteer|president|secretary|founder|teacher|tutor|student|specialist|writer|freelancer?)\b/i;
-const SCHOOL =
-  /\b(university|institute|college|school|academy|vidyalaya|polytechnic|iiit|iit|nit|bits)\b/i;
-const DEGREE =
-  /\b(b\.? ?tech|m\.? ?tech|b\.? ?e|m\.? ?e|b\.? ?sc|m\.? ?sc|b\.? ?com|m\.? ?com|b\.? ?a|m\.? ?a|bca|mca|bba|mba|ph\.? ?d|bachelor\S*|master\S*|diploma|associate|class (?:x|xii|10|12)|(?:10|12)th|higher secondary|senior secondary|secondary|matriculation|intermediate)(?![\p{L}])/iu;
 const SCORE =
   /\b(?:c?gpa|percentage|score|grade)\s*[:-]?\s*\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?\s*%?|\b\d{1,2}(?:\.\d+)?\s*\/\s*(?:10|4)(?:\.0+)?\b|\b\d{2,3}(?:\.\d+)?\s*%/i;
 const TECH_LINE =

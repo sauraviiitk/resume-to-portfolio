@@ -82,7 +82,12 @@ describe('pipeline', () => {
 
   it('uses the LLM answer when it matches the PDF', async () => {
     const { profile: result, meta } = await run('full', async () =>
-      profile({ name: 'Meera Iyer', skills: [{ group: 'Tools', items: ['Docker'] }] }),
+      profile({
+        name: 'Meera Iyer',
+        contact: { email: 'meera.iyer@example.com' },
+        projects: [{ name: 'Transit Pulse' }],
+        skills: [{ group: 'Tools', items: ['Docker'] }],
+      }),
     );
     assert.equal(meta.parser, 'llm');
     assert.deepEqual(result.skills, [{ group: 'Tools', items: ['Docker'] }]);
