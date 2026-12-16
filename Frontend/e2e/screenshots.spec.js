@@ -1,11 +1,22 @@
 import { test } from '@playwright/test';
 
 // Creates the README images. Run: npm run screenshots
-const save = (target, name, options) =>
-  target.screenshot({ path: `../docs/screenshots/${name}.png`, ...options });
+async function save(target, name, options) {
+  // Let the fades finish. The progress bar never does, so it is left out.
+  await target.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => {})),
+    ),
+  );
+  await target.screenshot({ path: `../docs/screenshots/${name}.png`, ...options });
+}
 
 test('README images @screenshots', async ({ page, context }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Choose PDF' }).waitFor();
   await page.waitForTimeout(500);
   await save(page, 'upload');
 
