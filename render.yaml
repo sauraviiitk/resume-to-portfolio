@@ -1,0 +1,13 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: foliate-portfolio
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      # Render asks for the value. Leave it out to use the rule-based parser.
+      - key: GEMINI_API_KEY
+        sync: false

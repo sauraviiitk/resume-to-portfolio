@@ -8,7 +8,7 @@ Upload a PDF resume and get a finished, responsive portfolio website. There is n
 - **Invents nothing.** Every extracted fact is checked against the PDF, and dropped if it is not there.
 - **Gives you a real website.** The result is one HTML file to preview, open or download. It works offline.
 
-**Contents:** [Run it](#run-it) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Edge cases](#edge-cases) · [Problems found and fixed](#problems-found-and-fixed) · [Design](#design) · [Use Gemini](#use-gemini-optional) · [Technology](#technology) · [CI pipeline](#ci-pipeline) · [Development](#development) · [API](#api) · [Known limits](#known-limits)
+**Contents:** [Run it](#run-it) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Edge cases](#edge-cases) · [Problems found and fixed](#problems-found-and-fixed) · [Design](#design) · [Use Gemini](#use-gemini-optional) · [Deploy](#deploy) · [Technology](#technology) · [CI pipeline](#ci-pipeline) · [Development](#development) · [API](#api) · [Known limits](#known-limits)
 
 ## Run it
 
@@ -98,7 +98,7 @@ docker compose up --build --scale backend=3
 | Invented or repeated facts | Removed | [portfolio](Backend/test/portfolio.test.js), [geminiParser](Backend/test/geminiParser.test.js) |
 | **Use** | | |
 | Server stops answering | The page stops waiting after 60 seconds | [App](Frontend/src/App.test.jsx) |
-| Too many uploads | Limited to 30 a minute per visitor, with a clear message | [nginx.conf](Frontend/nginx.conf), checked by hand |
+| Too many uploads | Limited to 30 a minute, with a clear message | [website](Backend/test/website.test.js); [nginx.conf](Frontend/nginx.conf) checked by hand |
 
 ## Problems found and fixed
 
@@ -154,6 +154,16 @@ The `meta.parser` field of the [API](#api) response says which parser was used: 
 
 With a key set, the resume's text is sent to Google under [its terms](https://ai.google.dev/gemini-api/terms). Without one, it stays on your machine. Git ignores `.env`, so the key is not committed.
 
+## Deploy
+
+The root [Dockerfile](Dockerfile) puts the website and the API in one container, so any host that runs a Dockerfile works. [render.yaml](render.yaml) sets it up on [Render](https://render.com)'s free plan:
+
+1. Fork this repository.
+2. In Render, choose **New → Blueprint** and select the repository.
+3. Enter a `GEMINI_API_KEY`, or leave it empty to use the rule-based parser.
+
+Render then deploys every push to `main` that passes CI. The public site accepts 30 uploads a minute in total, which protects the Gemini quota. On the free plan it sleeps after 15 minutes without visitors, and the next visit takes about a minute to load.
+
 ## Technology
 
 | Part | Used |
@@ -181,10 +191,10 @@ flowchart LR
 
 | Job | What it checks |
 |---|---|
-| **Backend** | ESLint, 172 tests with a coverage report, and known security problems in the packages |
+| **Backend** | ESLint, 174 tests with a coverage report, and known security problems in the packages |
 | **Frontend** | ESLint, 8 tests and the production build |
 | **Secret scan** | Gitleaks searches the full git history for API keys and passwords |
-| **Browser tests** | Builds the containers with Docker Compose, then uploads real PDFs in a browser with 6 Playwright tests |
+| **Browser tests** | Builds the containers with Docker Compose, then uploads real PDFs in a browser with 6 Playwright tests. Repeats them on the single container that is deployed |
 
 The browser tests start only if the backend and frontend jobs pass. They run without a Gemini key, which proves that the app works without one.
 

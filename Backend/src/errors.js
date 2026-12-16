@@ -13,6 +13,7 @@ const ERRORS = {
     422,
     'This PDF does not look like a resume. Upload one with your name, contact details and sections such as education, experience or skills.',
   ],
+  TOO_MANY_REQUESTS: [429, 'Too many uploads. Wait a minute and try again.'],
   INTERNAL_ERROR: [500, 'Something went wrong on our side. Please try again.'],
 };
 

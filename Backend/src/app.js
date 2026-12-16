@@ -2,6 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import { AppError } from './errors.js';
 import { buildPortfolio } from './services/pipeline.js';
+import { limitUploads, website } from './website.js';
 
 export function createApp({ config, llmParser, logger = console }) {
   const app = express();
@@ -16,6 +17,14 @@ export function createApp({ config, llmParser, logger = console }) {
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', parser: llmParser ? 'llm' : 'rules' });
   });
+
+  if (config.websiteDir) {
+    app.use(website(config.websiteDir));
+    app.post(
+      '/api/portfolios',
+      limitUploads(config.websiteUploadsPerMinute, () => new AppError('TOO_MANY_REQUESTS')),
+    );
+  }
 
   app.post('/api/portfolios', upload, async (req, res) => {
     if (!req.file) throw new AppError('NO_FILE');

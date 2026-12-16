@@ -77,6 +77,15 @@ jobs:
         working-directory: Frontend
         env:
           E2E_URL: http://localhost:8080
+      # The same tests on the single container that is deployed.
+      - run: |
+          docker build -t foliate .
+          docker run -d --name foliate -p 8090:8000 foliate
+          curl --retry 20 --retry-delay 1 --retry-all-errors -sf http://localhost:8090/api/health
+      - run: npm run e2e
+        working-directory: Frontend
+        env:
+          E2E_URL: http://localhost:8090
       - if: failure()
         run: docker compose logs
       - if: always()
