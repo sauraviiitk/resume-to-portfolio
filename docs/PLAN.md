@@ -18,37 +18,37 @@ The brief says "keep it simple" and lists features that are not required (auth, 
 ## 2. Requirements checklist
 
 ### Functional
-- [ ] F1 Upload a PDF resume (drag and drop, or file picker)
-- [ ] F2 Extract relevant information from it
-- [ ] F3 Organise it into structured profile data
-- [ ] F4 Automatically generate and display a static portfolio website
-- [ ] F5 No manual data entry at any step
-- [ ] F6 Clean, professional, intuitive interface
-- [ ] F7 Portfolio works on desktop and mobile
-- [ ] F8 Invalid files and processing failures are handled
+- [x] F1 Upload a PDF resume (drag and drop, or file picker)
+- [x] F2 Extract relevant information from it
+- [x] F3 Organise it into structured profile data
+- [x] F4 Automatically generate and display a static portfolio website
+- [x] F5 No manual data entry at any step
+- [x] F6 Clean, professional, intuitive interface
+- [x] F7 Portfolio works on desktop and mobile
+- [x] F8 Invalid files and processing failures are handled
 
 ### Portfolio sections (each appears only if the resume has the data)
-- [ ] S1 Name and professional headline
-- [ ] S2 About Me
-- [ ] S3 Education
-- [ ] S4 Work experience and internships
-- [ ] S5 Technical and professional skills
-- [ ] S6 Projects
-- [ ] S7 Certifications and achievements
-- [ ] S8 Contact information and professional links
-- [ ] S9 No empty sections and no invented details
+- [x] S1 Name and professional headline
+- [x] S2 About Me
+- [x] S3 Education
+- [x] S4 Work experience and internships
+- [x] S5 Technical and professional skills
+- [x] S6 Projects
+- [x] S7 Certifications and achievements
+- [x] S8 Contact information and professional links
+- [x] S9 No empty sections and no invented details
 
 ### Submission
-- [ ] D1 Frontend and backend source code
-- [ ] D2 README: setup, tech stack, API configuration, implementation approach
-- [ ] D3 Screenshots of the application and a generated portfolio
-- [ ] D4 No keys committed; `.env.example` provided
-- [ ] D5 Synthetic resumes only
+- [x] D1 Frontend and backend source code
+- [x] D2 README: setup, tech stack, API configuration, implementation approach
+- [x] D3 Screenshots of the application and a generated portfolio
+- [x] D4 No keys committed; `.env.example` provided
+- [x] D5 Synthetic resumes only
 - [ ] D6 Repository accessible to the Work2Hire team
 - [ ] D7 You can explain every part and make a small change live in the interview
 
 ### Our additions
-- [ ] X1 Docker and Docker Compose
+- [x] X1 Docker and Docker Compose
 - [ ] X2 GitHub Actions CI
 - [ ] X3 Live deployment, only if everything above is finished (the brief says it is optional)
 
@@ -122,6 +122,7 @@ Backend/
       pdfReader.js       validate and extract
       geminiParser.js    LLM parser
       ruleParser.js      fallback parser
+      headings.js        finds the sections of a resume
       grounding.js       fact check against the PDF text
       renderer.js        profile -> HTML
     templates/portfolio.njk

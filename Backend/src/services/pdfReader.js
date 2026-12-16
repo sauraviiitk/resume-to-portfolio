@@ -2,6 +2,7 @@ import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { AppError } from '../errors.js';
 
 const MIN_TEXT_LENGTH = 30;
+const INVISIBLE = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
 
 /**
  * @typedef {object} Line
@@ -9,6 +10,7 @@ const MIN_TEXT_LENGTH = 30;
  * @property {number} x      Left edge.
  * @property {number} right  Right edge.
  * @property {number} size   Font size.
+ * @property {string} font   Internal font name. Bold text has a different one.
  * @property {number} page
  * @property {string[]} links  Link targets that sit on this line.
  */
@@ -60,6 +62,7 @@ function layoutPage(items, links, page) {
       x: row[0].x,
       right: row.at(-1).right,
       size: Math.max(...row.map((s) => s.size)),
+      font: row[0].font,
       page,
       links: links.filter((link) => row.some((s) => overlaps(s, link.rect))).map((l) => l.url),
     }));
@@ -68,9 +71,10 @@ function layoutPage(items, links, page) {
 /** Join fragments that touch each other into segments of continuous text. */
 function buildSegments(items) {
   const fragments = items
-    .filter((item) => item.str?.trim())
+    .filter((item) => item.str?.replace(INVISIBLE, '').trim())
     .map((item) => ({
-      text: item.str,
+      text: item.str.replace(INVISIBLE, ''),
+      font: item.fontName,
       x: item.transform[4],
       y: item.transform[5],
       right: item.transform[4] + item.width,
@@ -86,6 +90,8 @@ function buildSegments(items) {
         segments.push({ ...fragment });
         continue;
       }
+      // After a lone bullet, the font that matters is the one of its text.
+      if (last.text.trim().length === 1) last.font = fragment.font;
       last.text += (gap > fragment.size * 0.12 ? ' ' : '') + fragment.text;
       last.right = Math.max(last.right, fragment.right);
       last.size = Math.max(last.size, fragment.size);

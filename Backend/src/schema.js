@@ -17,12 +17,20 @@ export const profileSchema = z.object({
     z.object({ role: text, company: text, location: text, dates: text, bullets: list(text) }),
   ),
   projects: list(
-    z.object({ name: text, dates: text, bullets: list(text), technologies: list(text), url: text }),
+    z.object({
+      name: text,
+      tagline: text,
+      dates: text,
+      bullets: list(text),
+      technologies: list(text),
+      links: list(linkSchema),
+    }),
   ),
   skills: list(z.object({ group: text, items: list(text) })),
   education: list(z.object({ institution: text, degree: text, dates: text, score: text })),
   certifications: list(z.object({ name: text, issuer: text, date: text })),
   achievements: list(text),
+  activities: list(text),
 });
 
 /** The same schema in the form the LLM needs. */

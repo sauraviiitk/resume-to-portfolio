@@ -56,7 +56,7 @@ describe('rendered portfolio', () => {
       [...html.matchAll(/<section id="(\w+)"/g)].map((match) => match[1]),
       ['skills'],
     );
-    assert.doesNotMatch(html, /class="headline"|class="reach"|undefined|null/);
+    assert.doesNotMatch(html, /class="headline"|class="place"|class="actions"|undefined|null/);
   });
 
   it('escapes HTML from the resume', () => {

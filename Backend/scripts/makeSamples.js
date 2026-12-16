@@ -84,6 +84,9 @@ await save('full', (doc) => {
   heading(doc, 'Achievements');
   bullet(doc, 'Winner, State Hackathon 2025');
   bullet(doc, 'Solved 400+ problems on competitive programming platforms');
+
+  heading(doc, 'Extra-Curricular Activities');
+  bullet(doc, 'Organised a weekend coding camp for first-year students');
 });
 
 // 2. Very little information: most sections must not appear.

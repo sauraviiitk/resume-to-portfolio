@@ -35,6 +35,12 @@ export function groundProfile(profile, pdf) {
     const known = (u) => sourceUrls.has(urlKey(u)) || source.includes(compact(urlKey(u)));
     return keep(url, known);
   };
+  // Labels come from the address, so they cannot be invented either.
+  const keepLinks = (links) =>
+    links
+      .map((link) => keepUrl(link.url))
+      .filter(Boolean)
+      .map((url) => ({ label: labelFor(url), url }));
   const keepFields = (item, fields) =>
     Object.fromEntries(fields.map((field) => [field, keep(item[field])]));
 
@@ -44,11 +50,7 @@ export function groundProfile(profile, pdf) {
     about: keep(profile.about),
     contact: {
       ...keepFields(profile.contact, ['email', 'phone', 'location']),
-      // Labels come from the address, so they cannot be invented either.
-      links: profile.contact.links
-        .map((link) => keepUrl(link.url))
-        .filter(Boolean)
-        .map((url) => ({ label: labelFor(url), url })),
+      links: keepLinks(profile.contact.links),
     },
     experience: profile.experience
       .map((item) => ({
@@ -58,10 +60,10 @@ export function groundProfile(profile, pdf) {
       .filter((item) => item.role || item.company),
     projects: profile.projects
       .map((item) => ({
-        ...keepFields(item, ['name', 'dates']),
+        ...keepFields(item, ['name', 'tagline', 'dates']),
         bullets: keepAll(item.bullets),
         technologies: keepAll(item.technologies),
-        url: keepUrl(item.url),
+        links: keepLinks(item.links),
       }))
       .filter((item) => item.name),
     skills: profile.skills
@@ -74,6 +76,7 @@ export function groundProfile(profile, pdf) {
       .map((item) => keepFields(item, ['name', 'issuer', 'date']))
       .filter((item) => item.name),
     achievements: keepAll(profile.achievements),
+    activities: keepAll(profile.activities),
   };
 
   return { profile: result, ...stats };

@@ -1,0 +1,20 @@
+name: resume-to-portfolio
+
+services:
+  backend:
+    build: ./Backend
+    # .env is optional. Without a Gemini key the app uses its own parser.
+    env_file:
+      - path: .env
+        required: false
+    read_only: true
+    restart: unless-stopped
+
+  frontend:
+    build: ./Frontend
+    ports:
+      - '${WEB_PORT:-8080}:8080'
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

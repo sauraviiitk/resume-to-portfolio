@@ -1,29 +1,8 @@
 import { profileSchema } from '../schema.js';
+import { sectionFor, splitSections } from './headings.js';
 import { findUrls, labelFor, uniqueUrls } from './links.js';
 
 // ---------- Patterns ----------
-
-const HEADINGS = {
-  about:
-    /^(about( me)?|(professional |career |executive )?(summary|profile)|(career )?objective)$/,
-  experience:
-    /^((work|professional|relevant|industry) )?(experience|employment|internships?|work history)( history)?( (and|&) (internships?|training))?$|^internship experience$|^positions? of responsibility$|^leadership( experience)?$|^volunteer(ing)?( experience)?$/,
-  projects:
-    /^((personal|academic|key|featured|selected|major|technical|notable) )?projects?( work| experience)?$/,
-  skills:
-    /^((technical|core|key|professional|relevant) )?skills?( (and|&) (tools|technologies|interests|abilities))?$|^technical (and|&) professional skills$|^technologies$|^(core )?competencies$|^tech(nical)? stack$/,
-  education:
-    /^education(al)?( (background|qualifications?|details))?$|^academics?( (background|qualifications?|details))?$|^qualifications$/,
-  certifications:
-    /^((professional )?certifications?|certificates?|licenses (and|&) certifications?|courses (and|&) certifications?|certifications? (and|&) (courses|training))$/,
-  achievements:
-    /^((key|academic) )?(achievements?|awards?|honou?rs?|accomplishments?)( (and|&) (achievements?|awards?|honou?rs?|activities|certifications?))?$|^certifications? (and|&) (achievements?|awards?)$|^extra-?curriculars?( activities)?$|^publications?$/,
-  languages: /^(spoken )?languages?$/,
-  contact:
-    /^(contact( (me|info|information|details))?|links|profiles|personal (details|information))$/,
-  ignored:
-    /^(interests?|hobbies|hobbies (and|&) interests|references?|declaration|(relevant )?coursework)$/,
-};
 
 const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\\.?,?';
 const POINT = `(?:${MONTH}\\s+'?\\d{2,4}|\\d{1,2}/\\d{4}|(?:19|20)\\d{2})`;
@@ -33,7 +12,8 @@ const DATES = new RegExp(
   'i',
 );
 
-const BULLET = /^\s*[•●▪▫◦‣∙·■□➢➤►✓*o–—-]\s+/;
+// Includes the private codes that Word's symbol fonts use for bullets.
+const BULLET = /^\s*[•●○▪▫◦‣⁃∙·■□◆◇❖★➢➤►▶✓✔»›*∗o–—\uF0A7\uF0B7\uF0D8\uF076-]\s+/;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 const PHONE = /(?:\+\d{1,3}[\s-]?)?(?:\(\d{2,5}\)[\s-]?)?\d[\d\s-]{6,13}\d/;
 const LOCATION = /^\p{Lu}[\p{L} .'-]+,\s*\p{Lu}[\p{L} .'-]+$/u;
@@ -49,14 +29,16 @@ const TECH_LINE =
   /^(?:tech(?:nologies|nology)?(?: stack| used)?|tools(?: used)?|stack|built with)\s*[:-]\s*/i;
 const LINK_WORD =
   /^(github|gitlab|linkedin|leetcode|portfolio|website|link|live( demo)?|demo|source( code)?|code|repo(sitory)?|view|email|codeforces|kaggle|codechef|hackerrank)$/i;
+const TRAILING_LINK_WORDS =
+  /(?:[\s|,/]+(?:github|gitlab|live(?: demo)?|demo|website|link|source(?: code)?|code)\b)+\s*$/i;
 
 // ---------- Entry point ----------
 
 /** Organise a resume without an LLM, using its headings, layout and dates. */
 export function parseWithRules(pdf) {
   const nameLine = findNameLine(pdf.lines);
-  const { header, sections } = splitSections(pdf.lines, nameLine);
-  const person = readPerson(nameLine, [...header, ...sections.contact]);
+  const sections = splitSections(pdf.lines, nameLine);
+  const person = readPerson(nameLine, [...sections.header, ...sections.contact]);
 
   return profileSchema.parse({
     ...person,
@@ -67,32 +49,8 @@ export function parseWithRules(pdf) {
     education: readEducation(sections.education),
     certifications: listItems(sections.certifications).map(readCertification),
     achievements: listItems(sections.achievements),
+    activities: listItems(sections.activities),
   });
-}
-
-// ---------- Sections ----------
-
-function headingOf(line) {
-  let text = line.text.replace(/[\t:_]+/g, ' ').trim();
-  // "S K I L L S" -> "SKILLS"
-  if (/^(\p{L} ){3,}\p{L}$/u.test(text)) text = text.replaceAll(' ', '');
-  if (text.length > 45) return null;
-  const key = text.toLowerCase().replace(/\s+/g, ' ');
-  return Object.keys(HEADINGS).find((name) => HEADINGS[name].test(key)) ?? null;
-}
-
-function splitSections(lines, nameLine) {
-  const sections = Object.fromEntries(Object.keys(HEADINGS).map((name) => [name, []]));
-  const header = [];
-  let current = header;
-  for (const line of lines) {
-    const heading = headingOf(line);
-    // With a sidebar, the name comes after the sidebar's sections.
-    if (line === nameLine) current = header;
-    else if (heading) current = sections[heading];
-    else current.push(line);
-  }
-  return { header, sections };
 }
 
 // ---------- Name and contact ----------
@@ -138,7 +96,7 @@ function findNameLine(lines) {
     return (
       /^[\p{L}\p{M} .'’-]{2,60}$/u.test(text) &&
       text.split(/\s+/).length <= 6 &&
-      !headingOf(line) &&
+      !sectionFor(text) &&
       !/^(resume|curriculum vitae|cv)$/i.test(text)
     );
   };
@@ -150,70 +108,152 @@ function findNameLine(lines) {
 // ---------- Entries: a title block followed by details ----------
 
 /**
- * Group lines into entries. A line is a detail if it has a bullet, is
- * indented, is a long sentence, or continues the sentence above it. A title
- * line that follows details starts the next entry.
+ * Group lines into entries: a title block, then its details. Resumes mark
+ * titles in different ways, so several weak clues are added up instead of
+ * trusting one rule.
  */
-function toEntries(lines) {
-  const margin = Math.min(...lines.map((line) => line.x));
-  const width = Math.max(...lines.map((line) => line.right)) - margin;
+function toEntries(sectionLines, { oneTitlePerEntry = false } = {}) {
+  const lines = flattenNestedBullets(sectionLines);
+  if (!lines.length) return [];
+  const layout = describeLayout(lines);
   const entries = [];
   let entry = null;
 
-  for (const [index, line] of lines.entries()) {
-    const bulleted = BULLET.test(line.text);
-    const hasDates = DATES.test(line.text);
-    const hasDetails = Boolean(entry?.details.length);
-    const isLong = line.text.length > 70 && !line.text.includes('\t');
-    const isIndented = line.x > margin + 4;
-    const beforeBullet = BULLET.test(lines[index + 1]?.text ?? '');
-    const continues =
-      entry?.sentenceOpen && (/^[\p{Ll}\d(]/u.test(line.text) || (!hasDates && !beforeBullet));
-    const isProse = isLong && !hasDates;
-
-    if (entry && (bulleted || isIndented || isProse || continues)) {
-      addDetail(entry, line.text, bulleted);
-      const fillsWidth = line.right - margin > width * 0.8;
-      entry.sentenceOpen = fillsWidth && !/[.!?]$/.test(line.text);
+  lines.forEach((line, index) => {
+    const previous = lines[index - 1];
+    if (entry && isDetail(line, previous, lines[index + 1], entry, layout)) {
+      addDetail(entry, line, previous, layout);
     } else {
-      const secondDates = hasDates && entry?.titles.some((title) => DATES.test(title));
-      if (!entry || hasDetails || secondDates) {
-        entry = { titles: [], details: [], links: [], hasBullets: false, sentenceOpen: false };
+      const { titles, details } = entry ?? {};
+      const startsNew =
+        !entry ||
+        details.length > 0 ||
+        (DATES.test(line.text) && titles.some((title) => DATES.test(title))) ||
+        (oneTitlePerEntry && looksLikeSecondTitle(line, previous, layout));
+      if (startsNew) {
+        entry = { titles: [], details: [], links: [] };
         entries.push(entry);
       }
       entry.titles.push(line.text);
     }
     entry.links.push(...line.links, ...findUrls(line.text));
-  }
+  });
   return entries;
 }
 
-function addDetail(entry, text, bulleted) {
-  const clean = text.replace(BULLET, '').replace(/\t/g, ' ').trim();
-  const previous = entry.details.at(-1);
-  const startsNew = bulleted || !previous || (!entry.hasBullets && /[.!?]$/.test(previous));
-  if (startsNew) entry.details.push(clean);
-  else entry.details[entry.details.length - 1] = `${previous} ${clean}`;
-  entry.hasBullets ||= bulleted;
+/** What titles and details look like in this section. */
+function describeLayout(lines) {
+  const [first] = lines;
+  const bullets = lines.filter((line) => BULLET.test(line.text));
+  const details = bullets.length ? bullets : lines.slice(1);
+  const lengthByFont = new Map();
+  for (const { font, text } of details) {
+    lengthByFont.set(font, (lengthByFont.get(font) ?? 0) + text.length);
+  }
+  const [detailFont] = [...lengthByFont].sort((a, b) => b[1] - a[1])[0] ?? [];
+  return {
+    titleX: first.x,
+    titleFont: first.font,
+    fontsDiffer: detailFont !== undefined && first.font !== detailFont,
+    hasBullets: bullets.length > 0,
+    detailRight: Math.max(...details.map((line) => line.right), 0),
+  };
+}
+
+/** True if the text reached the right edge, so it probably goes on below. */
+const fillsLine = (line, layout) =>
+  line.text.length > 35 &&
+  line.right - layout.titleX > (layout.detailRight - layout.titleX) * 0.8;
+
+function isDetail(line, previous, next, entry, layout) {
+  const { text } = line;
+  if (BULLET.test(text)) return true;
+
+  const { titleX, titleFont, fontsDiffer, hasBullets } = layout;
+  const hasDates = DATES.test(text);
+  const hasColumns = /\t|\s\|\s/.test(text);
+  const isSentence = text.length > 70 && !hasColumns && !hasDates;
+  const isIndented = line.x > titleX + 2.5;
+  const hasTitleFont = fontsDiffer && line.font === titleFont;
+
+  // Still in the title block: company, location or technologies.
+  if (!entry.details.length) return !hasTitleFont && (isSentence || (isIndented && !hasBullets));
+
+  const previousIsOpen = fillsLine(previous, layout) && !/[.!?:;]$/.test(previous.text);
+  const nextIsBullet = Boolean(next && BULLET.test(next.text));
+  const nextIsIndented = Boolean(next && !hasBullets && next.x > line.x + 2.5);
+
+  let title = 0;
+  if (fontsDiffer) title += hasTitleFont ? 3 : -2;
+  if (hasDates) title += 2;
+  if (hasColumns) title += 2;
+  if (line.links.length) title += 1;
+  if ((nextIsBullet || nextIsIndented) && !previousIsOpen) title += 2;
+  if (Math.abs(line.x - titleX) <= 2.5) title += 1;
+  if (isIndented) title -= 2;
+  if (previousIsOpen) title -= 2;
+  if (isSentence || /[.;]$/.test(text)) title -= 2;
+  if (/^\p{Ll}/u.test(text)) title -= 4;
+  return title <= 0;
+}
+
+/** Two title lines in a row, each naming its own project. */
+function looksLikeSecondTitle(line, previous, { fontsDiffer, titleFont }) {
+  if (TECH_LINE.test(line.text) || looksLikeList(line.text)) return false;
+  if (fontsDiffer) return line.font === titleFont;
+  const namesProject = /\s[–—|-]\s/;
+  return namesProject.test(line.text) && namesProject.test(previous.text);
+}
+
+function addDetail(entry, line, previous, layout) {
+  const text = line.text.replace(BULLET, '').replace(/\t/g, ' ').trim();
+  const isWrapped =
+    entry.details.length > 0 &&
+    !BULLET.test(line.text) &&
+    (layout.hasBullets ||
+      /^\p{Ll}/u.test(text) ||
+      (fillsLine(previous, layout) && !/[.!?]$/.test(previous.text)));
+  if (isWrapped) entry.details.push(`${entry.details.pop()} ${text}`);
+  else entry.details.push(text);
+}
+
+/**
+ * Some resumes put a bullet on the titles and a different or deeper bullet on
+ * the details. Remove the outer bullets, so both styles look the same.
+ */
+function flattenNestedBullets(lines) {
+  const glyph = (line) => line.text.match(BULLET)?.[0].trim();
+  const [first] = lines;
+  if (!first || !glyph(first)) return lines;
+  const isInner = (line) =>
+    glyph(line) && (glyph(line) !== glyph(first) || line.x > first.x + 6);
+  if (!lines.some(isInner)) return lines;
+  return lines.map((line) =>
+    glyph(line) && !isInner(line) ? { ...line, text: line.text.replace(BULLET, '') } : line,
+  );
 }
 
 const trimPunctuation = (text) => text.replace(/^[\s,–—-]+|[\s,–—(-]+$/g, '').trim();
 
-/** Split a title block into its dates and its other parts. */
-function readTitles(titles) {
+/** Take the dates out of a title block. Their place becomes a column break. */
+function takeDates(titles) {
   let dates = '';
-  const parts = titles.flatMap((title) => {
-    let rest = title;
+  const rest = titles.map((title) => {
     const match = !dates && title.match(DATES);
-    if (match) {
-      dates = match[0].replace(/^\(|\)$/g, '').trim();
-      rest = title.replace(match[0], '\t');
-    }
-    return rest
-      .split(/[\t|•·]|\s[–—-]\s/)
-      .map(trimPunctuation)
-      .filter((part) => part && !LINK_WORD.test(part));
+    if (!match) return title;
+    dates = match[0].replace(/^\(|\)$/g, '').trim();
+    return title.replace(match[0], '\t');
   });
+  return { dates, titles: rest };
+}
+
+/** Split a title block into its dates and its other parts. */
+function readTitles(block) {
+  const { dates, titles } = takeDates(block);
+  const parts = titles
+    .flatMap((title) => title.split(/[\t|•·]|\s[–—-]\s/))
+    .map(trimPunctuation)
+    .filter((part) => part && !LINK_WORD.test(part));
   return { dates, parts };
 }
 
@@ -236,41 +276,52 @@ function readExperience(entry) {
 // ---------- Projects ----------
 
 function readProjects(lines) {
-  // Some resumes list projects as bullets, with no title lines.
-  if (lines.length && BULLET.test(lines[0].text)) {
+  const isPlainList =
+    lines.length > 0 &&
+    BULLET.test(lines[0].text) &&
+    flattenNestedBullets(lines) === lines;
+  if (isPlainList) {
+    // Every project is one bullet: "Chat App: real-time messaging".
     return bulletGroups(lines).map(({ text, links }) => {
-      const match = text.match(/^(.{2,60}?)(?::|\s[–—-])\s+(.*)$/);
-      const [name, description] = match ? [match[1], match[2]] : [text, ''];
-      return { name, bullets: description ? [description] : [], url: firstUrl(links) };
+      const [name, description] = splitName(text);
+      return { name, bullets: description ? [description] : [], links: projectLinks(links) };
     });
   }
-  return toEntries(lines).map(readProject);
+  return toEntries(lines, { oneTitlePerEntry: true }).map(readProject);
 }
 
+/** "ParkEasy – Smart Parking | React, Redis   GitHub" -> name, tagline, technologies. */
 function readProject(entry) {
-  const isTech = (text) => TECH_LINE.test(text);
-  const technologies = [...entry.titles.slice(1), ...entry.details]
-    .filter(isTech)
-    .flatMap((text) => splitList(text.replace(TECH_LINE, '')));
+  const { dates, titles } = takeDates(entry.titles);
+  const [head = '', ...columns] = titles
+    .flatMap((title) => title.replace(TRAILING_LINK_WORDS, '').split(/[\t|•·]/))
+    .map(trimPunctuation)
+    .filter((part) => part && !LINK_WORD.test(part) && !isUrl(part));
 
-  const titles = entry.titles.filter((title, index) => index === 0 || !isTech(title));
-  const { dates, parts } = readTitles(titles);
-  const [name = '', ...others] = parts;
-  const descriptions = [];
-  for (const part of others.filter((text) => !findUrls(text).length)) {
-    if (!technologies.length && looksLikeList(part)) technologies.push(...splitList(part));
-    else descriptions.push(part);
+  const [name, ...taglines] = splitName(head);
+  const technologies = [];
+  const bullets = [];
+  for (const text of [...columns, ...entry.details]) {
+    const isColumn = columns.includes(text);
+    if (TECH_LINE.test(text)) technologies.push(...splitList(text.replace(TECH_LINE, '')));
+    else if (isColumn && !technologies.length && (looksLikeList(text) || isShort(text))) {
+      technologies.push(...splitList(text));
+    } else if (isColumn && !taglines[0] && text.length <= 80) taglines[0] = text;
+    else bullets.push(text);
   }
-  return {
-    name: name.replace(/:$/, ''),
-    dates,
-    bullets: [...descriptions, ...entry.details.filter((detail) => !isTech(detail))],
-    technologies,
-    url: firstUrl(entry.links),
-  };
+  return { name, tagline: taglines[0] ?? '', dates, bullets, technologies, links: projectLinks(entry.links) };
 }
 
-const firstUrl = (links) => uniqueUrls(links)[0] ?? '';
+/** Split "Name – description" or "Name: description". */
+function splitName(text) {
+  const match = text.match(/^(.{2,60}?)(?::|\s[–—-])\s+(.+)$/);
+  return match ? [match[1].trim(), match[2].trim()] : [text.replace(/:$/, ''), ''];
+}
+
+const projectLinks = (links) => uniqueUrls(links).map((url) => ({ label: labelFor(url), url }));
+
+const isUrl = (text) => /^\S+$/.test(text) && findUrls(text).length > 0;
+const isShort = (text) => text.split(/\s+/).length <= 2;
 
 /** Short comma-separated items, such as "React, Node.js, Redis". */
 function looksLikeList(text) {
@@ -358,10 +409,14 @@ function paragraph(lines) {
 function bulletGroups(lines) {
   const groups = [];
   const hasBullets = lines.some((line) => BULLET.test(line.text));
+  const widest = Math.max(...lines.map((line) => line.right - line.x));
+  let previousIsFull = false;
   for (const line of lines) {
     const text = line.text.replace(BULLET, '').replace(/\t/g, ' ').trim();
+    const continues = previousIsFull || /^[\p{Ll}\d(]/u.test(text);
+    previousIsFull = line.right - line.x > widest * 0.8;
     const links = [...line.links, ...findUrls(line.text)];
-    if (!groups.length || !hasBullets || BULLET.test(line.text)) {
+    if (!groups.length || !hasBullets || BULLET.test(line.text) || !continues) {
       groups.push({ text, links });
     } else {
       groups.at(-1).text += ` ${text}`;

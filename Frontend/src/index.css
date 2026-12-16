@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+
+/* Design tokens from the Stitch project. */
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-background: #f8f5fa;
+  --color-surface: #ffffff;
+  --color-line: #f0eaf2;
+  --color-ink: #17121f;
+  --color-muted: #77717f; /* Readable on white only. */
+  --color-pink: #f4a6c1;
+  --color-soft-pink: #fad1de;
+  --color-lavender: #e9ddf5;
+  --color-purple: #d9a7e8;
+  --color-error: #b4234a;
+  --radius-card: 24px;
+  --radius-panel: 32px;
+  --shadow-float: 0 12px 40px rgba(23, 18, 31, 0.06);
+  --ease-lift: cubic-bezier(0.2, 0, 0, 1);
+  --animate-fade: fade 200ms ease-out;
+  --animate-slide: slide 1.4s ease-in-out infinite;
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-background text-ink font-sans antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-bold tracking-tight text-balance;
+  }
+  button {
+    @apply cursor-pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--color-purple);
+  }
+  /* Headings receive focus from code, so screen readers announce the new state. */
+  [tabindex='-1']:focus {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+@utility bg-panel {
+  background: linear-gradient(120deg, var(--color-soft-pink), var(--color-lavender));
+}
+@utility bg-accent {
+  background: linear-gradient(120deg, var(--color-pink), var(--color-purple));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation-duration: 4s !important;
+  }
+}
